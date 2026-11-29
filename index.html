@@ -102,7 +102,7 @@ footer a{color:var(--gold)}
  header nav {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 35px;
   flex: 1;
 }
@@ -112,7 +112,7 @@ header nav a {
 }
 
 header nav button {
-  margin-left: auto;
+  margin-left: 0;
   white-space: nowrap;
 } 
 </style>
@@ -199,7 +199,7 @@ header nav button {
     <h2>Have a Property to Sell?</h2>
     <p>List your property and connect directly with interested buyers.</p>
    </div>
-   <button onclick="document.getElementById('zv-open').click()">Login / Sign Up</button>
+   <button onclick="document.getElementById('zv-panel').style.display='block'">Login / Sign Up</button>
   </div>
  </div>
 </section>
@@ -503,24 +503,38 @@ const sb = window.supabase.createClient(
 }
   };
 
-  async function showUser() {
-    const { data } = await sb.auth.getSession();
-    const user = data.session?.user;
-    if (user) {
-      form.style.display = 'none';
-      userBox.style.display = 'block';
-      document.getElementById('zv-user-email').textContent = user.email;
-    } else {
-      form.style.display = 'block';
-      userBox.style.display = 'none';
-    }
-  }
+ 
+async function showUser() {
+  const { data } = await sb.auth.getSession();
+  const user = data.session?.user;
+  const navButton = document.getElementById('zv-open');
 
-  document.getElementById('zv-logout').onclick = async () => {
-    await sb.auth.signOut();
-    message.textContent = 'You are logged out.';
-    showUser();
-  };
+  if (user) {
+    form.style.display = 'none';
+    userBox.style.display = 'block';
+    document.getElementById('zv-user-email').textContent = user.email;
+
+    navButton.textContent = 'Sign Out';
+    navButton.onclick = async () => {
+      const { error } = await sb.auth.signOut();
+
+      if (error) {
+        message.textContent = error.message;
+      } else {
+        window.location.reload();
+      }
+    };
+
+  } else {
+    form.style.display = 'block';
+    userBox.style.display = 'none';
+
+    navButton.textContent = 'Login / Sign Up';
+    navButton.onclick = () => {
+      panel.style.display = 'block';
+    };
+  }
+}
 
   sb.auth.onAuthStateChange(() => showUser());
   showUser();

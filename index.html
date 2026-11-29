@@ -604,6 +604,159 @@ document.getElementById('zv-apply').onclick = async function() {
   };
 })();
 </script>
+<!-- ZAMEVRA SELLER DASHBOARD -->
+<div id="zv-seller-dashboard" style="display:none;padding:20px;max-width:650px;margin:25px auto;background:#f5f7fa;border-radius:12px;color:#102b50">
+  <h2>ZAMEVRA Seller Dashboard</h2>
+  <p>Add your property for buyer enquiries.</p>
 
+  <h3>List a New Property</h3>
+
+  <input id="zv-p-title" placeholder="Property Title" required style="width:95%;padding:11px;margin:6px 0">
+
+  <select id="zv-p-category" style="width:100%;padding:11px;margin:6px 0">
+    <option value="">Select Property Category</option>
+    <option>Residential Plot</option>
+    <option>Agricultural Land</option>
+    <option>House</option>
+    <option>Commercial Property</option>
+    <option>Farm House</option>
+    <option>Other</option>
+  </select>
+
+  <textarea id="zv-p-description" placeholder="Property Description" style="width:95%;padding:11px;margin:6px 0"></textarea>
+
+  <input id="zv-p-city" placeholder="City" style="width:95%;padding:11px;margin:6px 0">
+  <input id="zv-p-state" placeholder="State" style="width:95%;padding:11px;margin:6px 0">
+
+  <input id="zv-p-price" type="number" placeholder="Price" style="width:95%;padding:11px;margin:6px 0">
+
+  <input id="zv-p-price-unit" placeholder="Price Unit (e.g. INR)" value="INR" style="width:95%;padding:11px;margin:6px 0">
+
+  <input id="zv-p-area" type="number" placeholder="Area" style="width:95%;padding:11px;margin:6px 0">
+  <input id="zv-p-area-unit" placeholder="Area Unit (e.g. sq ft, bigha)" style="width:95%;padding:11px;margin:6px 0">
+
+  <input id="zv-p-seller-name" placeholder="Seller Name" style="width:95%;padding:11px;margin:6px 0">
+  <input id="zv-p-seller-phone" type="tel" placeholder="Contact Mobile Number (not OTP verified)" style="width:95%;padding:11px;margin:6px 0">
+
+  <button id="zv-p-submit" style="padding:12px 20px;margin-top:12px;background:#102b50;color:#d9b45b;border:0;border-radius:8px">
+    Submit Property
+  </button>
+
+  <p id="zv-p-message"></p>
+
+  <h3>My Property Listings</h3>
+  <button id="zv-p-load" style="padding:10px 16px;background:#102b50;color:white;border:0;border-radius:6px">
+    Load My Properties
+  </button>
+  <div id="zv-p-list" style="margin-top:15px"></div>
+</div>
+<script>
+(async function() {
+  const { data: { user }, error: authError } = await sb.auth.getUser();
+
+  if (authError || !user) return;
+
+  const { data: profile } = await sb
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+
+  if (!profile || profile.role !== 'seller') return;
+
+  const dashboard = document.getElementById('zv-seller-dashboard');
+  dashboard.style.display = 'block';
+
+  document.getElementById('zv-p-submit').onclick = async function() {
+    const msg = document.getElementById('zv-p-message');
+
+    const title = document.getElementById('zv-p-title').value.trim();
+    const category = document.getElementById('zv-p-category').value;
+    const city = document.getElementById('zv-p-city').value.trim();
+    const state = document.getElementById('zv-p-state').value.trim();
+    const price = document.getElementById('zv-p-price').value;
+    const area = document.getElementById('zv-p-area').value;
+
+    if (!title || !category || !city || !state || !price || !area) {
+      msg.textContent = 'Please fill all required fields.';
+      return;
+    }
+
+    if (Number(price) <= 0 || Number(area) <= 0) {
+      msg.textContent = 'Price and area must be greater than zero.';
+      return;
+    }
+
+    const btn = this;
+    btn.disabled = true;
+    msg.textContent = 'Submitting property...';
+
+    const { error } = await sb.from('properties').insert({
+      owner_id: user.id,
+      title: title,
+      category: category,
+      description: document.getElementById('zv-p-description').value.trim(),
+      city: city,
+      state: state,
+      price: Number(price),
+      price_unit: document.getElementById('zv-p-price-unit').value.trim() || 'INR',
+      area: Number(area),
+      area_unit: document.getElementById('zv-p-area-unit').value.trim(),
+      seller_name: document.getElementById('zv-p-seller-name').value.trim(),
+      seller_phone: document.getElementById('zv-p-seller-phone').value.trim(),
+      status: 'pending'
+    });
+
+    btn.disabled = false;
+
+    if (error) {
+      msg.textContent = 'Error: ' + error.message;
+    } else {
+      msg.textContent = 'Property submitted! Await admin approval.';
+      document.getElementById('zv-p-title').value = '';
+      document.getElementById('zv-p-description').value = '';
+      document.getElementById('zv-p-price').value = '';
+      document.getElementById('zv-p-area').value = '';
+      document.getElementById('zv-p-load').click();
+    }
+  };
+
+  document.getElementById('zv-p-load').onclick = async function() {
+    const list = document.getElementById('zv-p-list');
+    list.textContent = 'Loading...';
+
+    const { data, error } = await sb
+      .from('properties')
+      .select('title,city,state,price,price_unit,status,created_at')
+      .eq('owner_id', user.id)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      list.textContent = error.message;
+      return;
+    }
+
+    list.replaceChildren();
+
+    if (!data || data.length === 0) {
+      list.textContent = 'You have not listed any properties yet.';
+      return;
+    }
+
+    data.forEach(property => {
+      const card = document.createElement('div');
+      card.style.cssText = 'background:white;padding:12px;margin:10px 0;border-radius:8px';
+
+      const info = document.createElement('p');
+      info.textContent = property.title + ' | ' + property.city + ', ' +
+        property.state + ' | ₹' + property.price + ' ' +
+        property.price_unit + ' | Status: ' + property.status;
+
+      card.appendChild(info);
+      list.appendChild(card);
+    });
+  };
+})();
+</script>
 </body>
 </html>

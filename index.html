@@ -897,5 +897,85 @@ document.getElementById('zv-apply').onclick = async function() {
   };
 })();
 </script>
+<!-- ZAMEVRA PUBLIC PROPERTY LISTINGS -->
+<div id="zv-public-properties" style="padding:20px;max-width:1100px;margin:25px auto;color:#102b50">
+  <h2 style="text-align:center">Explore Properties</h2>
+  <p style="text-align:center">Find properties directly from owners across India.</p>
+
+  <button id="zv-load-public-properties" style="display:block;margin:15px auto;padding:12px 20px;background:#102b50;color:#d9b45b;border:0;border-radius:8px">
+    Explore Properties
+  </button>
+
+  <div id="zv-public-property-list" style="margin-top:20px"></div>
+</div>
+
+<script>
+(function() {
+  const loadBtn = document.getElementById('zv-load-public-properties');
+  const list = document.getElementById('zv-public-property-list');
+
+  if (!loadBtn || !list) return;
+
+  loadBtn.onclick = async function() {
+    list.textContent = 'Loading properties...';
+    loadBtn.disabled = true;
+
+    const { data, error } = await sb
+      .from('public_properties')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    loadBtn.disabled = false;
+
+    if (error) {
+      list.textContent = 'Unable to load properties: ' + error.message;
+      return;
+    }
+
+    list.replaceChildren();
+
+    if (!data || data.length === 0) {
+      list.textContent = 'No approved properties available right now.';
+      return;
+    }
+
+    data.forEach(property => {
+      const card = document.createElement('div');
+      card.style.cssText = 'background:#f5f7fa;padding:18px;margin:15px 0;border-radius:10px;border:1px solid #ddd';
+
+      const title = document.createElement('h3');
+      title.textContent = property.title;
+
+      const details = document.createElement('p');
+      details.textContent =
+        property.category + ' | ' + property.city + ', ' +
+        property.state;
+
+      const price = document.createElement('p');
+      price.textContent =
+        'Price: ₹' + property.price + ' ' + property.price_unit;
+
+      const area = document.createElement('p');
+      area.textContent =
+        'Area: ' + property.area + ' ' + property.area_unit;
+
+      const description = document.createElement('p');
+      description.textContent = property.description || '';
+
+      card.append(title, details, price, area, description);
+
+      if (property.seller_phone) {
+        const phone = document.createElement('p');
+        phone.textContent = 'Contact: ' + property.seller_phone;
+        card.appendChild(phone);
+      }
+
+      list.appendChild(card);
+    });
+  };
+
+  loadBtn.click();
+})();
+</script>
 </body>
 </html>

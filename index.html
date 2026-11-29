@@ -327,6 +327,14 @@ document.getElementById("sortFilter").addEventListener("change",function(){
  cards.forEach(card=>container.appendChild(card));
 });
 </script>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://bpxbagxymoohcfindmqg.supabase.co/rest/v1/';
+const SUPABASE_KEY = 'sb_publishable_ooKOVfPx_V8jCeCDXqDYKw_05CBicRl';
+const sb = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+</script>
 </body>
 </html>

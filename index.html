@@ -99,6 +99,22 @@ footer a{color:var(--gold)}
  .categories{grid-template-columns:repeat(2,1fr)}
  .cta{align-items:flex-start;flex-direction:column}
 }
+ header nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 35px;
+  flex: 1;
+}
+
+header nav a {
+  white-space: nowrap;
+}
+
+header nav button {
+  margin-left: auto;
+  white-space: nowrap;
+} 
 </style>
 </head>
 
@@ -183,7 +199,7 @@ footer a{color:var(--gold)}
     <h2>Have a Property to Sell?</h2>
     <p>List your property and connect directly with interested buyers.</p>
    </div>
-   <button onclick="openForm()">Start Listing</button>
+   <button onclick="document.getElementById('zv-open').click()">Login / Sign Up</button>
   </div>
  </div>
 </section>
@@ -427,8 +443,8 @@ const sb = window.supabase.createClient(
       <button id="zv-logout" style="padding:10px;background:#102b50;color:white;border:0;border-radius:6px">Logout</button>
     </div>
     <p id="zv-message" style="font-size:13px;overflow-wrap:anywhere"></p>
-    <button id="zv-close" style="background:none;border:0;color:#555">Close</button>
-  </div>
+  
+</div>
 </div>
 
 <script>
@@ -439,7 +455,17 @@ const sb = window.supabase.createClient(
   const userBox = document.getElementById('zv-user');
 
   document.getElementById('zv-open').onclick = () => panel.style.display = 'block';
-  document.getElementById('zv-close').onclick = () => panel.style.display = 'none';
+  document.addEventListener('click', (event) => {
+  const openButton = document.getElementById('zv-open');
+
+  if (
+    panel.style.display === 'block' &&
+    !panel.contains(event.target) &&
+    !openButton.contains(event.target)
+  ) {
+    panel.style.display = 'none';
+  }
+});
 
   document.getElementById('zv-signup').onclick = async () => {
     const name = document.getElementById('zv-name').value.trim();
@@ -469,8 +495,12 @@ const sb = window.supabase.createClient(
 
     message.textContent = 'Logging in...';
     const { error } = await sb.auth.signInWithPassword({ email, password });
-    message.textContent = error ? error.message : 'Login successful!';
-    if (!error) showUser();
+    if (error) {
+  message.textContent = error.message;
+} else {
+  panel.style.display = 'none';
+  window.location.reload();
+}
   };
 
   async function showUser() {
@@ -535,8 +565,14 @@ document.getElementById('zv-signup').onclick = async function() {
 }
   });
 
-  msg.textContent = error ? error.message :
-    'Account created. Check your email for confirmation.';
+ if (error) {
+  msg.textContent = error.message;
+} else if (data.session) {
+  panel.style.display = 'none';
+  window.location.reload();
+} else {
+  msg.textContent = 'Account created! Please confirm your email, then log in.';
+}
 };
 
 document.getElementById('zv-login').onclick = async function() {

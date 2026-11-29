@@ -469,5 +469,53 @@ document.getElementById('zv-login').onclick = async function() {
 };
 
 </script>
+  <!-- ZAMEVRA SELLER REGISTRATION -->
+<div id="zv-seller" style="padding:20px;max-width:500px;margin:25px auto;background:#f5f7fa;border-radius:12px;color:#102b50">
+  <h2>Become a Seller on ZAMEVRA</h2>
+  <p>Apply to list your property directly.</p>
+
+  <label>
+    <input type="checkbox" id="zv-declaration">
+    I declare that I am the owner of this property or legally authorized to list it on ZAMEVRA.
+  </label>
+
+  <button id="zv-apply" style="display:block;margin-top:18px;padding:12px 20px;background:#102b50;color:#d9b45b;border:0;border-radius:8px">
+    Submit Seller Application
+  </button>
+
+  <p id="zv-seller-message"></p>
+</div>
+  <script>
+document.getElementById('zv-apply').onclick = async function() {
+  const msg = document.getElementById('zv-seller-message');
+  const declaration = document.getElementById('zv-declaration');
+
+  if (!declaration.checked) {
+    msg.textContent = 'Please accept the declaration first.';
+    return;
+  }
+
+  msg.textContent = 'Submitting application...';
+
+  const { data: { user }, error: userError } = await sb.auth.getUser();
+
+  if (userError || !user) {
+    msg.textContent = 'Please login first.';
+    return;
+  }
+
+  const { error } = await sb
+    .from('seller_applications')
+    .insert({
+      user_id: user.id,
+      status: 'pending',
+      seller_declaration: true
+    });
+
+  msg.textContent = error
+    ? error.message
+    : 'Application submitted successfully! Await admin approval.';
+};
+</script>
 </body>
 </html>

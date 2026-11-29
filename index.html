@@ -505,6 +505,15 @@ const sb = window.supabase.createClient(
 
  
 async function showUser() {
+  document.getElementById('zv-logout').onclick = async () => {
+  const { error } = await sb.auth.signOut();
+
+  if (error) {
+    message.textContent = error.message;
+  } else {
+    window.location.reload();
+  }
+};
   const { data } = await sb.auth.getSession();
   const user = data.session?.user;
   const navButton = document.getElementById('zv-open');
@@ -541,9 +550,7 @@ async function showUser() {
 })();
 </script>
 <script>
-document.getElementById('zv-open').onclick = function() {
-  document.getElementById('zv-panel').style.display = 'block';
-};
+
 
 document.getElementById('zv-close').onclick = function() {
   document.getElementById('zv-panel').style.display = 'none';

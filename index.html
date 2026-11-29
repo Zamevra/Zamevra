@@ -142,7 +142,7 @@ footer a{color:var(--gold)}
     <option value="low">Price: Low to High</option>
     <option value="high">Price: High to Low</option>
    </select>
-   <button onclick="searchProperties()">Search</button>
+   <button onclick="loadApprovedProperties()">Search</button>
   </div>
  </div>
 </section>
@@ -432,8 +432,18 @@ document.getElementById("sortFilter").addEventListener("change", function() {
   applyPropertySort();
   searchProperties();
 });
+  
+const propertyContainer = document.getElementById("propertyCards");
+const noResultsMessage = document.getElementById("noResults");
 
-loadApprovedProperties();
+propertyContainer.replaceChildren();
+
+noResultsMessage.textContent =
+  "Search properties to explore available listings.";
+
+noResultsMessage.style.display = "block";
+
+
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

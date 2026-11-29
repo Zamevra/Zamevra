@@ -336,5 +336,138 @@ const sb = window.supabase.createClient(
   SUPABASE_KEY
 );
 </script>
+<div id="zv-auth" style="position:fixed;bottom:18px;right:15px;z-index:99999;font-family:Arial,sans-serif">
+  <button id="zv-open" style="background:#102b50;color:#d9b45b;border:0;padding:13px 20px;border-radius:8px;font-weight:bold">Login / Sign Up</button>
+  <div id="zv-panel" style="display:none;background:white;color:#172b45;width:280px;padding:18px;border-radius:12px;box-shadow:0 3px 20px #777;margin-top:8px">
+    <h3 style="margin-top:0">Welcome to ZAMEVRA</h3>
+    <div id="zv-auth-form">
+      <input id="zv-name" placeholder="Full name (Sign Up)" style="box-sizing:border-box;width:100%;padding:10px;margin:5px 0">
+      <input id="zv-email" type="email" placeholder="Email address" style="box-sizing:border-box;width:100%;padding:10px;margin:5px 0">
+      <input id="zv-password" type="password" placeholder="Password" style="box-sizing:border-box;width:100%;padding:10px;margin:5px 0">
+      <button id="zv-signup" style="width:100%;padding:11px;margin-top:8px;background:#102b50;color:white;border:0;border-radius:6px">Create Account</button>
+      <button id="zv-login" style="width:100%;padding:11px;margin-top:8px;background:#d9b45b;color:#102b50;border:0;border-radius:6px">Login</button>
+    </div>
+    <div id="zv-user" style="display:none">
+      <p id="zv-user-email"></p>
+      <button id="zv-logout" style="padding:10px;background:#102b50;color:white;border:0;border-radius:6px">Logout</button>
+    </div>
+    <p id="zv-message" style="font-size:13px;overflow-wrap:anywhere"></p>
+    <button id="zv-close" style="background:none;border:0;color:#555">Close</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const panel = document.getElementById('zv-panel');
+  const message = document.getElementById('zv-message');
+  const form = document.getElementById('zv-auth-form');
+  const userBox = document.getElementById('zv-user');
+
+  document.getElementById('zv-open').onclick = () => panel.style.display = 'block';
+  document.getElementById('zv-close').onclick = () => panel.style.display = 'none';
+
+  document.getElementById('zv-signup').onclick = async () => {
+    const name = document.getElementById('zv-name').value.trim();
+    const email = document.getElementById('zv-email').value.trim();
+    const password = document.getElementById('zv-password').value;
+
+    if (!name || !email || !password) {
+      message.textContent = 'Please enter your name, email and password.';
+      return;
+    }
+
+    message.textContent = 'Creating account...';
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password,
+      options: { data: { full_name: name } }
+    });
+
+    message.textContent = error ? error.message :
+      (data.session ? 'Account created successfully!' :
+      'Account created. Please check your email to confirm it.');
+  };
+
+  document.getElementById('zv-login').onclick = async () => {
+    const email = document.getElementById('zv-email').value.trim();
+    const password = document.getElementById('zv-password').value;
+
+    message.textContent = 'Logging in...';
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    message.textContent = error ? error.message : 'Login successful!';
+    if (!error) showUser();
+  };
+
+  async function showUser() {
+    const { data } = await sb.auth.getSession();
+    const user = data.session?.user;
+    if (user) {
+      form.style.display = 'none';
+      userBox.style.display = 'block';
+      document.getElementById('zv-user-email').textContent = user.email;
+    } else {
+      form.style.display = 'block';
+      userBox.style.display = 'none';
+    }
+  }
+
+  document.getElementById('zv-logout').onclick = async () => {
+    await sb.auth.signOut();
+    message.textContent = 'You are logged out.';
+    showUser();
+  };
+
+  sb.auth.onAuthStateChange(() => showUser());
+  showUser();
+})();
+</script>
+<script>
+document.getElementById('zv-open').onclick = function() {
+  document.getElementById('zv-panel').style.display = 'block';
+};
+
+document.getElementById('zv-close').onclick = function() {
+  document.getElementById('zv-panel').style.display = 'none';
+};
+
+document.getElementById('zv-signup').onclick = async function() {
+  const name = document.getElementById('zv-name').value.trim();
+  const email = document.getElementById('zv-email').value.trim();
+  const password = document.getElementById('zv-password').value;
+  const msg = document.getElementById('zv-message');
+
+  if (!name || !email || !password) {
+    msg.textContent = 'Please fill all fields.';
+    return;
+  }
+
+  msg.textContent = 'Creating account...';
+
+  const { data, error } = await sb.auth.signUp({
+    email: email,
+    password: password,
+    options: { data: { full_name: name } }
+  });
+
+  msg.textContent = error ? error.message :
+    'Account created. Check your email for confirmation.';
+};
+
+document.getElementById('zv-login').onclick = async function() {
+  const email = document.getElementById('zv-email').value.trim();
+  const password = document.getElementById('zv-password').value;
+  const msg = document.getElementById('zv-message');
+
+  msg.textContent = 'Logging in...';
+
+  const { data, error } = await sb.auth.signInWithPassword({
+    email: email,
+    password: password
+  });
+
+  msg.textContent = error ? error.message : 'Login successful!';
+};
+
+</script>
 </body>
 </html>

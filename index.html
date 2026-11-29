@@ -285,48 +285,157 @@ footer a{color:var(--gold)}
 </div>
 
 <script>
-function searchProperties(){
- const type=document.getElementById("typeFilter").value.toLowerCase();
- const location=document.getElementById("locationFilter").value.toLowerCase();
- const cards=[...document.querySelectorAll(".card")];
+function normalizeCategory(value) {
+  const v = (value || '').toLowerCase().trim();
 
- cards.forEach(card=>{
-  const matchType=!type || card.dataset.type.toLowerCase()===type;
-  const matchLocation=!location || card.dataset.location.toLowerCase().includes(location);
-  card.style.display=matchType && matchLocation ? "" : "none";
- });
+  if (v === 'house / villa') return 'house';
+  if (v === 'commercial') return 'commercial property';
 
- document.getElementById("noResults").style.display=
-  cards.some(card=>card.style.display!=="none") ? "none" : "block";
-
- document.getElementById("buy").scrollIntoView({behavior:"smooth"});
+  return v;
 }
 
-function openForm(){
- document.getElementById("listingModal").style.display="block";
-}
-function closeForm(){
- document.getElementById("listingModal").style.display="none";
+function searchProperties() {
+  const type = normalizeCategory(
+    document.getElementById("typeFilter").value
+  );
+
+  const location = document.getElementById("locationFilter").value.toLowerCase().trim();
+  const cards = [...document.querySelectorAll("#propertyCards .card")];
+
+  cards.forEach(card => {
+    const cardType = normalizeCategory(card.dataset.type);
+    const cardLocation = (card.dataset.location || '').toLowerCase();
+
+    const matchType = !type || cardType === type;
+    const matchLocation = !location || cardLocation.includes(location);
+
+    card.style.display = matchType && matchLocation ? "" : "none";
+  });
+
+  const visible = cards.some(card => card.style.display !== "none");
+
+  document.getElementById("noResults").style.display =
+    visible ? "none" : "block";
+
+  document.getElementById("buy").scrollIntoView({ behavior: "smooth" });
 }
 
-document.getElementById("listingForm").addEventListener("submit",function(e){
- e.preventDefault();
- alert("This is only a preview. Real property listing submission will be enabled after backend development.");
- closeForm();
- this.reset();
+function applyPropertySort() {
+  const sort = document.getElementById("sortFilter").value;
+  const container = document.getElementById("propertyCards");
+
+  const cards = [...container.querySelectorAll(".card")];
+
+  if (sort === "low") {
+    cards.sort((a, b) => Number(a.dataset.price) - Number(b.dataset.price));
+  } else if (sort === "high") {
+    cards.sort((a, b) => Number(b.dataset.price) - Number(a.dataset.price));
+  }
+
+  cards.forEach(card => container.appendChild(card));
+}
+
+async function loadApprovedProperties() {
+  const container = document.getElementById("propertyCards");
+  const message = document.getElementById("noResults");
+
+  const { data, error } = await sb
+    .from("public_properties")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    message.textContent = "Properties load nahi ho paayi: " + error.message;
+    message.style.display = "block";
+    return;
+  }
+
+  container.replaceChildren();
+
+  if (!data || data.length === 0) {
+    message.textContent = "Abhi koi approved property available nahi hai.";
+    message.style.display = "block";
+    return;
+  }
+
+  data.forEach(property => {
+    const card = document.createElement("article");
+    card.className = "card";
+
+    card.dataset.type = property.category || "";
+    card.dataset.location =
+      (property.city || "") + " " + (property.state || "");
+    card.dataset.price = property.price || 0;
+
+    const photo = document.createElement("div");
+    photo.className = "photo";
+    photo.textContent = "Property Image Coming Soon";
+
+    const body = document.createElement("div");
+    body.className = "cardbody";
+
+    const price = document.createElement("div");
+    price.className = "price";
+    price.textContent =
+      "₹" + Number(property.price || 0).toLocaleString("en-IN") +
+      " / " + (property.price_unit || "");
+
+    const title = document.createElement("h3");
+    title.textContent = property.title || property.category || "Property";
+
+    const location = document.createElement("div");
+    location.className = "location";
+    location.textContent =
+      (property.city || "") + ", " + (property.state || "");
+
+    const area = document.createElement("p");
+    area.textContent =
+      "Area: " + (property.area || "") + " " + (property.area_unit || "");
+
+    body.append(price, title, location, area);
+
+    if (property.description) {
+      const description = document.createElement("p");
+      description.textContent = property.description;
+      body.appendChild(description);
+    }
+
+    if (property.seller_phone) {
+      const phone = document.createElement("p");
+      phone.textContent = "Contact: " + property.seller_phone;
+      body.appendChild(phone);
+    }
+
+    card.append(photo, body);
+    container.appendChild(card);
+  });
+
+  searchProperties();
+}
+
+function openForm() {
+  document.getElementById("listingModal").style.display = "block";
+}
+
+function closeForm() {
+  document.getElementById("listingModal").style.display = "none";
+}
+
+document.getElementById("listingForm").addEventListener("submit", function(e) {
+  e.preventDefault();
+  alert("This is only a preview. Real property listing submission will be enabled after backend development.");
+  closeForm();
+  this.reset();
 });
 
-document.getElementById("sortFilter").addEventListener("change",function(){
- const cards=[...document.querySelectorAll(".card")];
- if(this.value==="low"){
-  cards.sort((a,b)=>Number(a.dataset.price)-Number(b.dataset.price));
- }else if(this.value==="high"){
-  cards.sort((a,b)=>Number(b.dataset.price)-Number(a.dataset.price));
- }
- const container=document.getElementById("propertyCards");
- cards.forEach(card=>container.appendChild(card));
+document.getElementById("sortFilter").addEventListener("change", function() {
+  applyPropertySort();
+  searchProperties();
 });
+
+loadApprovedProperties();
 </script>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = 'https://bpxbagxymoohcfindmqg.supabase.co';
@@ -895,86 +1004,6 @@ document.getElementById('zv-apply').onclick = async function() {
       list.appendChild(card);
     });
   };
-})();
-</script>
-<!-- ZAMEVRA PUBLIC PROPERTY LISTINGS -->
-<div id="zv-public-properties" style="padding:20px;max-width:1100px;margin:25px auto;color:#102b50">
-  <h2 style="text-align:center">Explore Properties</h2>
-  <p style="text-align:center">Find properties directly from owners across India.</p>
-
-  <button id="zv-load-public-properties" style="display:block;margin:15px auto;padding:12px 20px;background:#102b50;color:#d9b45b;border:0;border-radius:8px">
-    Explore Properties
-  </button>
-
-  <div id="zv-public-property-list" style="margin-top:20px"></div>
-</div>
-
-<script>
-(function() {
-  const loadBtn = document.getElementById('zv-load-public-properties');
-  const list = document.getElementById('zv-public-property-list');
-
-  if (!loadBtn || !list) return;
-
-  loadBtn.onclick = async function() {
-    list.textContent = 'Loading properties...';
-    loadBtn.disabled = true;
-
-    const { data, error } = await sb
-      .from('public_properties')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    loadBtn.disabled = false;
-
-    if (error) {
-      list.textContent = 'Unable to load properties: ' + error.message;
-      return;
-    }
-
-    list.replaceChildren();
-
-    if (!data || data.length === 0) {
-      list.textContent = 'No approved properties available right now.';
-      return;
-    }
-
-    data.forEach(property => {
-      const card = document.createElement('div');
-      card.style.cssText = 'background:#f5f7fa;padding:18px;margin:15px 0;border-radius:10px;border:1px solid #ddd';
-
-      const title = document.createElement('h3');
-      title.textContent = property.title;
-
-      const details = document.createElement('p');
-      details.textContent =
-        property.category + ' | ' + property.city + ', ' +
-        property.state;
-
-      const price = document.createElement('p');
-      price.textContent =
-        'Price: ₹' + property.price + ' ' + property.price_unit;
-
-      const area = document.createElement('p');
-      area.textContent =
-        'Area: ' + property.area + ' ' + property.area_unit;
-
-      const description = document.createElement('p');
-      description.textContent = property.description || '';
-
-      card.append(title, details, price, area, description);
-
-      if (property.seller_phone) {
-        const phone = document.createElement('p');
-        phone.textContent = 'Contact: ' + property.seller_phone;
-        card.appendChild(phone);
-      }
-
-      list.appendChild(card);
-    });
-  };
-
-  loadBtn.click();
 })();
 </script>
 </body>

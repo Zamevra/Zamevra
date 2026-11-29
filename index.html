@@ -801,5 +801,101 @@ document.getElementById('zv-apply').onclick = async function() {
   }
 })();
 </script>
+<!-- ZAMEVRA ADMIN PROPERTY APPROVAL -->
+<div id="zv-admin-properties" style="display:none;padding:20px;max-width:800px;margin:25px auto;background:#f5f7fa;border-radius:12px;color:#102b50">
+  <h2>Property Approval</h2>
+  <p>Review seller property listings.</p>
+
+  <button id="zv-load-properties" style="padding:10px 16px;background:#102b50;color:white;border:0;border-radius:6px">
+    Load Property Applications
+  </button>
+
+  <div id="zv-admin-property-list" style="margin-top:18px"></div>
+</div>
+<script>
+(async function() {
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return;
+
+  const { data: profile } = await sb
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+
+  if (!profile || profile.role !== 'admin') return;
+
+  const section = document.getElementById('zv-admin-properties');
+  const loadBtn = document.getElementById('zv-load-properties');
+
+  section.style.display = 'block';
+
+  loadBtn.onclick = async function() {
+    const list = document.getElementById('zv-admin-property-list');
+    list.textContent = 'Loading properties...';
+
+    const { data, error } = await sb
+      .from('properties')
+      .select('id,title,category,city,state,price,price_unit,status,owner_id')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      list.textContent = error.message;
+      return;
+    }
+
+    list.replaceChildren();
+
+    if (!data || data.length === 0) {
+      list.textContent = 'No property applications found.';
+      return;
+    }
+
+    data.forEach(property => {
+      const card = document.createElement('div');
+      card.style.cssText = 'background:white;padding:15px;margin:10px 0;border-radius:8px;overflow-wrap:anywhere';
+
+      const info = document.createElement('p');
+      info.textContent =
+        property.title + ' | ' + property.category + ' | ' +
+        property.city + ', ' + property.state + ' | ₹' +
+        property.price + ' ' + property.price_unit +
+        ' | Status: ' + property.status +
+        ' | ID: ' + property.id;
+
+      card.appendChild(info);
+
+      if (property.status === 'pending') {
+        ['approved', 'rejected'].forEach(decision => {
+          const btn = document.createElement('button');
+          btn.textContent = decision === 'approved' ? 'Approve' : 'Reject';
+          btn.style.cssText = 'padding:9px;margin:5px;background:#102b50;color:white;border:0;border-radius:5px';
+
+          btn.onclick = async function() {
+            btn.disabled = true;
+
+            const { error } = await sb.rpc('review_property', {
+              p_property_id: property.id,
+              p_decision: decision
+            });
+
+            if (error) {
+              alert(error.message);
+              btn.disabled = false;
+            } else {
+              alert('Property ' + decision + ' successfully.');
+              loadBtn.click();
+            }
+          };
+
+          card.appendChild(btn);
+        });
+      }
+
+      list.appendChild(card);
+    });
+  };
+})();
+</script>
 </body>
 </html>

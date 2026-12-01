@@ -367,8 +367,15 @@ async function loadApprovedProperties() {
       "Area: " + (property.area || "") + " " + (property.area_unit || "");
     const propertyId = document.createElement("p");
     propertyId.textContent = "Property ID: " + property.id;
-    body.append(price, title, location, area);
+const sellerName = document.createElement("p");
+sellerName.textContent =
+  "Seller Name: " + (property.seller_name || "Not Available");
 
+const sellerId = document.createElement("p");
+sellerId.textContent =
+  "Seller ID: " + (property.seller_public_id || "Not Available");
+
+body.append(sellerName, sellerId);
     if (property.description) {
       const description = document.createElement("p");
       description.textContent = property.description;
@@ -399,12 +406,14 @@ if (phoneNumber.length === 10) {
   // WhatsApp Seller Button
   const whatsappBtn = document.createElement("a");
 
-  const message =
-    "Hello, I am interested in your property listed on ZAMEVRA." +
-    "\nProperty ID: " + property.id +
-    "\nProperty: " + (property.title || property.category || "Property") +
-    "\nLocation: " + (property.city || "") + ", " + (property.state || "") +
-    "\nPlease share more details about this property.";
+ const message =
+  "Hello, I am interested in your property listed on ZAMEVRA." +
+  "\nProperty ID: " + property.id +
+  "\nProperty: " + (property.title || property.category || "Property") +
+  "\nLocation: " + (property.city || "") + ", " + (property.state || "") +
+  "\nSeller Name: " + (property.seller_name || "Not Available") +
+  "\nSeller ID: " + (property.seller_public_id || "Not Available") +
+  "\nPlease share more details about this property.";
 
   whatsappBtn.href =
     "https://wa.me/" + phoneNumber +

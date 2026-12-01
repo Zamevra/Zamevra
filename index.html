@@ -365,7 +365,8 @@ async function loadApprovedProperties() {
     const area = document.createElement("p");
     area.textContent =
       "Area: " + (property.area || "") + " " + (property.area_unit || "");
-
+    const propertyId = document.createElement("p");
+    propertyId.textContent = "Property ID: " + property.id;
     body.append(price, title, location, area);
 
     if (property.description) {
@@ -374,15 +375,59 @@ async function loadApprovedProperties() {
       body.appendChild(description);
     }
 
-    if (property.seller_phone) {
-      const phone = document.createElement("p");
-      phone.textContent = "Contact: " + property.seller_phone;
-      body.appendChild(phone);
-    }
+    
+if (property.seller_phone) {
+  let phoneNumber = String(property.seller_phone).replace(/\D/g, "");
 
-    card.append(photo, body);
-    container.appendChild(card);
-  });
+if (phoneNumber.length === 10) {
+  phoneNumber = "91" + phoneNumber;
+} else if (phoneNumber.startsWith("0") && phoneNumber.length === 11) {
+  phoneNumber = "91" + phoneNumber.substring(1);
+}
+
+  const actions = document.createElement("div");
+  actions.style.cssText =
+    "display:flex;gap:10px;flex-wrap:wrap;margin-top:15px;";
+
+  // Connect to Seller - Call Button
+  const callBtn = document.createElement("a");
+  callBtn.href = "tel:+" + phoneNumber;
+  callBtn.innerHTML = "☎ Connect to Seller";
+  callBtn.style.cssText =
+    "flex:1;text-align:center;padding:12px 10px;background:#102b50;color:white;text-decoration:none;border-radius:7px;font-weight:bold;";
+
+  // WhatsApp Seller Button
+  const whatsappBtn = document.createElement("a");
+
+  const message =
+    "Hello, I am interested in your property listed on ZAMEVRA." +
+    "\nProperty ID: " + property.id +
+    "\nProperty: " + (property.title || property.category || "Property") +
+    "\nLocation: " + (property.city || "") + ", " + (property.state || "") +
+    "\nPlease share more details about this property.";
+
+  whatsappBtn.href =
+    "https://wa.me/" + phoneNumber +
+    "?text=" + encodeURIComponent(message);
+
+  whatsappBtn.target = "_blank";
+  whatsappBtn.rel = "noopener noreferrer";
+
+  whatsappBtn.innerHTML =
+    '<svg width="19" height="19" viewBox="0 0 32 32" fill="currentColor" style="vertical-align:middle;margin-right:6px">' +
+    '<path d="M16 .5A15.4 15.4 0 0 0 2.6 23.5L.5 31.5l8.2-2.1A15.5 15.5 0 1 0 16 .5zm0 28.2c-2.3 0-4.5-.6-6.4-1.8l-.5-.3-4.8 1.2 1.3-4.7-.3-.5A12.8 12.8 0 1 1 16 28.7zm7-9.6c-.4-.2-2.1-1-2.5-1.1-.3-.1-.6-.2-.8.2-.3.4-.9 1.1-1.1 1.3-.2.3-.4.3-.8.1-.4-.2-1.5-.6-2.8-1.8-1-.9-1.7-2-1.9-2.3-.2-.4 0-.6.2-.8l.6-.7c.2-.2.2-.4.4-.6.1-.2 0-.4 0-.6-.1-.2-.8-1.9-1.1-2.6-.3-.7-.6-.6-.8-.6h-.7c-.2 0-.6.1-.9.4-.3.4-1.2 1.2-1.2 2.9s1.2 3.3 1.4 3.5c.2.2 2.4 3.7 5.9 5.2.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2.1-.9 2.4-1.7.3-.8.3-1.5.2-1.7-.1-.1-.3-.2-.7-.4z"/>' +
+    '</svg> WhatsApp Seller';
+
+  whatsappBtn.style.cssText =
+    "flex:1;text-align:center;padding:12px 10px;background:#25D366;color:white;text-decoration:none;border-radius:7px;font-weight:bold;";
+
+  actions.append(callBtn, whatsappBtn);
+  body.appendChild(actions);
+}
+
+card.append(photo, body);
+container.appendChild(card);
+});
 
   searchProperties();
 }

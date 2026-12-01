@@ -1272,7 +1272,7 @@ const { data: sellerProfile, error: sellerError } = await sb
   .eq('id', record.edited_by)
   .single();
 
-seller.textContent = sellerError
+seller.textContent = sellerError || !sellerProfile
   ? 'Seller ID: Not Found'
   : 'Seller ID: ' + sellerProfile.public_id;
     record.changed_fields.forEach(field => {

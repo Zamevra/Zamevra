@@ -761,7 +761,15 @@ document.getElementById('zv-apply').onclick = async function() {
       list.textContent = error.message;
       return;
     }
+const { data: profiles, error: profileError } = await sb
+  .from('profiles')
+  .select('id,public_id,full_name,phone')
+  .in('id', data.map(app => app.user_id));
 
+if (profileError) {
+  list.textContent = 'Profile Error: ' + profileError.message;
+  return;
+}
     list.replaceChildren();
 
     if (!data || data.length === 0) {
@@ -773,9 +781,16 @@ document.getElementById('zv-apply').onclick = async function() {
       const card = document.createElement('div');
       card.style.cssText = 'background:white;padding:15px;margin:10px 0;border-radius:8px;overflow-wrap:anywhere';
 
-      const info = document.createElement('p');
-      info.textContent = 'User ID: ' + app.user_id +
-        ' | Status: ' + app.status;
+     const sellerProfile = profiles.find(
+  p => p.id === app.user_id
+);
+
+const info = document.createElement('p');
+info.textContent =
+  'Seller ID: ' + (sellerProfile?.public_id || 'Not Found') +
+  ' | Name: ' + (sellerProfile?.full_name || 'Not Available') +
+  ' | Phone: ' + (sellerProfile?.phone || 'Not Available') +
+  ' | Status: ' + app.status;
       card.appendChild(info);
 
       if (app.status === 'pending') {

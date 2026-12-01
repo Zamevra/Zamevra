@@ -1515,9 +1515,18 @@ historyBtn.onclick = async function() {
     entry.appendChild(date);
 
     const seller = document.createElement('p');
-    seller.textContent = 'Seller ID: ' + record.edited_by;
-    entry.appendChild(seller);
+seller.textContent = 'Seller ID: Loading...';
+entry.appendChild(seller);
 
+const { data: sellerProfile, error: sellerError } = await sb
+  .from('profiles')
+  .select('public_id')
+  .eq('id', record.edited_by)
+  .single();
+
+seller.textContent = sellerError || !sellerProfile
+  ? 'Seller ID: Not Found'
+  : 'Seller ID: ' + sellerProfile.public_id;
     record.changed_fields.forEach(field => {
       const change = document.createElement('p');
       change.textContent =

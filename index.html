@@ -630,7 +630,7 @@ if (logoutButton) {
     } else if (profile.role === 'seller') {
       document.getElementById('zv-seller-dashboard').style.display = 'block';
     } else if (profile.role === 'admin') {
-      document.getElementById('zv-admin').style.display = 'block';
+      document.getElementById('zv-admin').style.display = 'none';
     }
 
     dashboardBtn.textContent = 'Home';
@@ -977,7 +977,7 @@ info.textContent =
   if (!profile || profile.role !== 'seller') return;
 
   const dashboard = document.getElementById('zv-seller-dashboard');
-  dashboard.style.display = 'block';
+  dashboard.style.display = 'none';
   let editingPropertyId = null;
 
   document.getElementById('zv-p-submit').onclick = async function() {
@@ -1378,8 +1378,8 @@ card.appendChild(editBtn);
   const section = document.getElementById('zv-admin-properties');
   const loadBtn = document.getElementById('zv-load-properties');
 
-  section.style.display = 'block';
-
+  section.style.display = 'none';
+  
   loadBtn.onclick = async function() {
     const list = document.getElementById('zv-admin-property-list');
     list.textContent = 'Loading properties...';

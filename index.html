@@ -1094,6 +1094,73 @@ document.getElementById('zv-p-submit').textContent = 'Submit Property';
        property.state + ' | ₹' + property.price + ' ' +
        property.price_unit + ' | Status: ' + property.status;
       card.appendChild(info);
+      const historyBtn = document.createElement('button');
+historyBtn.textContent = 'View Edit History';
+historyBtn.style.cssText =
+  'padding:9px 15px;margin:5px;background:#5b477d;color:white;border:0;border-radius:6px;cursor:pointer;';
+
+const historyBox = document.createElement('div');
+historyBox.style.cssText =
+  'display:none;background:#f1f3f7;padding:12px;margin-top:10px;border-radius:8px;overflow-wrap:anywhere;';
+
+historyBtn.onclick = async function() {
+  if (historyBox.style.display === 'block') {
+    historyBox.style.display = 'none';
+    return;
+  }
+
+  historyBox.style.display = 'block';
+  historyBox.textContent = 'Loading edit history...';
+
+  const { data: history, error } = await sb
+    .from('property_edit_history')
+    .select('edited_at,edited_by,old_values,new_values,changed_fields')
+    .eq('property_id', property.id)
+    .order('edited_at', { ascending: false });
+
+  if (error) {
+    historyBox.textContent = 'History Error: ' + error.message;
+    return;
+  }
+
+  historyBox.replaceChildren();
+
+  if (!history || history.length === 0) {
+    historyBox.textContent = 'No edit history found.';
+    return;
+  }
+
+  history.forEach(record => {
+    const entry = document.createElement('div');
+    entry.style.cssText =
+      'background:white;padding:12px;margin:8px 0;border-radius:6px;';
+
+    const date = document.createElement('p');
+    date.textContent = 'Edited on: ' +
+      new Date(record.edited_at).toLocaleString('en-IN');
+    entry.appendChild(date);
+
+    const seller = document.createElement('p');
+    seller.textContent = 'Seller ID: ' + record.edited_by;
+    entry.appendChild(seller);
+
+    record.changed_fields.forEach(field => {
+      const change = document.createElement('p');
+      change.textContent =
+        field + ': Old: ' +
+        (record.old_values[field] ?? '—') +
+        ' | New: ' +
+        (record.new_values[field] ?? '—');
+
+      entry.appendChild(change);
+    });
+
+    historyBox.appendChild(entry);
+  });
+};
+
+card.appendChild(historyBtn);
+card.appendChild(historyBox);
       const editBtn = document.createElement('button');
 editBtn.textContent = 'Edit Property';
 editBtn.style.cssText =

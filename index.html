@@ -1254,7 +1254,7 @@ historyBtn.onclick = async function() {
     return;
   }
 
-  history.forEach(record => {
+  history.forEach(async record => {
     const entry = document.createElement('div');
     entry.style.cssText =
       'background:white;padding:12px;margin:8px 0;border-radius:6px;';

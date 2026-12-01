@@ -127,11 +127,21 @@ header nav button {
   </a>
   <nav>
    <a href="#how">How It Works</a>
-   <a href="#sell">Sell Property</a>
-    <button id="zv-open" style="background:#102b50;color:#d9b45b;border:0;padding:13px 20px;border-radius:8px;font-weight:bold">
-  Login / Sign Up
-</button>
-  </nav>
+
+   <a href="#sell" id="zv-become-seller"
+      style="background:#102b50;color:#d9b45b;padding:10px 16px;border-radius:7px;font-weight:bold;text-decoration:none;">
+      Become a Seller
+   </a>
+
+   <button id="zv-dashboard-btn"
+      style="display:none;background:#102b50;color:#d9b45b;border:0;padding:13px 20px;border-radius:8px;font-weight:bold">
+      Dashboard
+   </button>
+
+   <button id="zv-open" style="background:#102b50;color:#d9b45b;border:0;padding:13px 20px;border-radius:8px;font-weight:bold">
+      Login / Sign Up
+   </button>
+</nav>
  
  </div>
 </header>
@@ -165,6 +175,7 @@ header nav button {
 </section>
 
 
+<div id="zv-customer-dashboard" style="display:none">
 <section class="section" id="buy" style="background:#f5f6f8">
  <div class="wrap">
   <h2>Property Opportunities</h2>
@@ -179,9 +190,9 @@ header nav button {
   </div>
  </div>
 </section>
+</div>
 
-<section class="section how" id="how">
- <div class="wrap">
+<section class="section how" id="how"> <div class="wrap">
   <h2>How ZAMEVRA Works</h2>
   <p class="sub">A simple way to connect property buyers and owners.</p>
   <div class="steps">
@@ -588,14 +599,61 @@ if (logoutButton) {
   .single()
   .then(({ data: profile, error }) => {
     const idElement = document.getElementById('zv-user-id');
+    const dashboardBtn = document.getElementById('zv-dashboard-btn');
+    const becomeSellerBtn = document.getElementById('zv-become-seller');
 
-    if (error) {
-      idElement.textContent = 'ID Error: ' + error.message;
-    } else {
-      idElement.textContent =
-  (profile.role === 'seller' ? 'Seller ID: ' : 'Customer ID: ') +
-  profile.public_id;
+    if (error || !profile) {
+      idElement.textContent = 'ID Error: ' + (error?.message || 'Profile not found');
+      return;
     }
+
+    idElement.textContent =
+      (profile.role === 'seller' ? 'Seller ID: ' : 'Customer ID: ') +
+      profile.public_id;
+
+    dashboardBtn.style.display = 'inline-block';
+    dashboardBtn.onclick = () => {
+  const main = document.querySelector('main');
+
+  if (dashboardBtn.textContent === 'Dashboard') {
+    Array.from(main.children).forEach(el => {
+      el.style.display = 'none';
+    });
+
+    document.getElementById('zv-seller').style.display = 'none';
+    document.getElementById('zv-admin').style.display = 'none';
+    document.getElementById('zv-seller-dashboard').style.display = 'none';
+
+    if (profile.role === 'customer') {
+      document.getElementById('zv-customer-dashboard').style.display = 'block';
+      loadApprovedProperties();
+    } else if (profile.role === 'seller') {
+      document.getElementById('zv-seller-dashboard').style.display = 'block';
+    } else if (profile.role === 'admin') {
+      document.getElementById('zv-admin').style.display = 'block';
+    }
+
+    dashboardBtn.textContent = 'Home';
+  }
+    else {
+    dashboardBtn.textContent = 'Dashboard';
+
+    document.getElementById('zv-customer-dashboard').style.display = 'none';
+    document.getElementById('zv-seller-dashboard').style.display = 'none';
+    document.getElementById('zv-admin').style.display = 'none';
+
+    Array.from(main.children).forEach(el => {
+      el.style.display = '';
+    });
+
+    if (profile.role === 'customer') {
+      document.getElementById('zv-become-seller').style.display = 'inline-block';
+    }
+  }    
+};
+
+    becomeSellerBtn.style.display =
+      profile.role === 'customer' ? 'inline-block' : 'none';
   });
     navButton.textContent = 'Sign Out';
     navButton.onclick = async () => {
@@ -1408,7 +1466,7 @@ historyBtn.onclick = async function() {
     return;
   }
 
-  history.forEach(record => {
+  history.forEach(async record => {
     const entry = document.createElement('div');
     entry.style.cssText =
       'background:white;padding:12px;margin:8px 0;border-radius:6px;';

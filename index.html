@@ -528,19 +528,19 @@ if (logoutButton) {
     userBox.style.display = 'block';
     document.getElementById('zv-user-email').textContent = user.email;
     document.getElementById('zv-user-id').textContent = 'Loading Customer ID...';
-    const { data: profile, error: profileError } = await sb
-  .from('profiles')
+   sb.from('profiles')
   .select('public_id')
   .eq('id', user.id)
-  .single();
+  .single()
+  .then(({ data: profile, error }) => {
+    const idElement = document.getElementById('zv-user-id');
 
-if (profileError) {
-  document.getElementById('zv-user-id').textContent =
-    'ID Error: ' + profileError.message;
-} else {
-  document.getElementById('zv-user-id').textContent =
-    'Customer ID: ' + (profile.public_id || 'Not assigned');
-}
+    if (error) {
+      idElement.textContent = 'ID Error: ' + error.message;
+    } else {
+      idElement.textContent = 'Customer ID: ' + profile.public_id;
+    }
+  });
     navButton.textContent = 'Sign Out';
     navButton.onclick = async () => {
       const { error } = await sb.auth.signOut();

@@ -574,7 +574,7 @@ if (logoutButton) {
     document.getElementById('zv-user-email').textContent = user.email;
     document.getElementById('zv-user-id').textContent = 'Loading Customer ID...';
    sb.from('profiles')
-  .select('public_id')
+  .select('public_id,role')
   .eq('id', user.id)
   .single()
   .then(({ data: profile, error }) => {
@@ -583,7 +583,9 @@ if (logoutButton) {
     if (error) {
       idElement.textContent = 'ID Error: ' + error.message;
     } else {
-      idElement.textContent = 'Customer ID: ' + profile.public_id;
+      idElement.textContent =
+  (profile.role === 'seller' ? 'Seller ID: ' : 'Customer ID: ') +
+  profile.public_id;
     }
   });
     navButton.textContent = 'Sign Out';
@@ -1156,9 +1158,18 @@ historyBtn.onclick = async function() {
     entry.appendChild(date);
 
     const seller = document.createElement('p');
-    seller.textContent = 'Seller ID: ' + record.edited_by;
-    entry.appendChild(seller);
+seller.textContent = 'Seller ID: Loading...';
+entry.appendChild(seller);
 
+const { data: sellerProfile, error: sellerError } = await sb
+  .from('profiles')
+  .select('public_id')
+  .eq('id', record.edited_by)
+  .single();
+
+seller.textContent = sellerError
+  ? 'Seller ID: Not Found'
+  : 'Seller ID: ' + sellerProfile.public_id;
     record.changed_fields.forEach(field => {
       const change = document.createElement('p');
       change.textContent =
@@ -1322,6 +1333,15 @@ card.appendChild(editBtn);
       list.textContent = 'No property applications found.';
       return;
     }
+    const { data: sellerProfiles, error: sellerProfilesError } = await sb
+  .from('profiles')
+  .select('id,public_id,full_name,phone')
+  .in('id', data.map(property => property.owner_id));
+
+if (sellerProfilesError) {
+  list.textContent = 'Seller Profile Error: ' + sellerProfilesError.message;
+  return;
+}
 
     data.forEach(property => {
       const card = document.createElement('div');
@@ -1334,7 +1354,14 @@ card.appendChild(editBtn);
         property.price + ' ' + property.price_unit +
         ' | Status: ' + property.status +
         ' | ID: ' + property.id;
+      const sellerProfile = sellerProfiles.find(
+      p => p.id === property.owner_id
+    );
 
+       info.textContent +=
+     ' | Seller ID: ' + (sellerProfile?.public_id || 'Not Found') +
+     ' | Seller Name: ' + (sellerProfile?.full_name || 'Not Available') +
+     ' | Seller Phone: ' + (sellerProfile?.phone || 'Not Available');
       card.appendChild(info);
       const historyBtn = document.createElement('button');
 historyBtn.textContent = 'View Edit History';

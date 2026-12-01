@@ -438,10 +438,11 @@ const sb = window.supabase.createClient(
       <button id="zv-signup" style="width:100%;padding:11px;margin-top:8px;background:#102b50;color:white;border:0;border-radius:6px">Create Account</button>
       <button id="zv-login" style="width:100%;padding:11px;margin-top:8px;background:#d9b45b;color:#102b50;border:0;border-radius:6px">Login</button>
     </div>
-    <div id="zv-user" style="display:none">
-      <p id="zv-user-email"></p>
-      <button id="zv-logout" style="padding:10px;background:#102b50;color:white;border:0;border-radius:6px">Logout</button>
-    </div>
+  <div id="zv-user" style="display:none">
+  <p id="zv-user-email"></p>
+  <p id="zv-user-id" style="font-weight:bold;color:#102b50"></p>
+  <button id="zv-logout" style="padding:10px;background:#102b50;color:white;border:0;border-radius:6px">Logout</button>
+</div>
     <p id="zv-message" style="font-size:13px;overflow-wrap:anywhere"></p>
   
 </div>
@@ -522,7 +523,16 @@ async function showUser() {
     form.style.display = 'none';
     userBox.style.display = 'block';
     document.getElementById('zv-user-email').textContent = user.email;
+    const { data: profile, error: profileError } = await sb
+  .from('profiles')
+  .select('public_id')
+  .eq('id', user.id)
+  .single();
 
+if (profile && !profileError) {
+  document.getElementById('zv-user-id').textContent =
+    'Customer ID: ' + profile.public_id;
+}
     navButton.textContent = 'Sign Out';
     navButton.onclick = async () => {
       const { error } = await sb.auth.signOut();

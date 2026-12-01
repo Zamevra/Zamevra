@@ -612,46 +612,86 @@ if (logoutButton) {
       profile.public_id;
 
     dashboardBtn.style.display = 'inline-block';
-    dashboardBtn.onclick = () => {
-  const main = document.querySelector('main');
+    const main = document.querySelector('main');
+const footer = document.querySelector('footer');
+
+const sellerSection = document.getElementById('zv-seller');
+const customerDashboard = document.getElementById('zv-customer-dashboard');
+const sellerDashboard = document.getElementById('zv-seller-dashboard');
+const adminDashboard = document.getElementById('zv-admin');
+const adminProperties = document.getElementById('zv-admin-properties');
+
+const originalSellerDisplay = sellerSection
+  ? sellerSection.style.display
+  : '';
+
+const originalFooterDisplay = footer
+  ? footer.style.display
+  : '';
+
+dashboardBtn.onclick = () => {
 
   if (dashboardBtn.textContent === 'Dashboard') {
+
     Array.from(main.children).forEach(el => {
       el.style.display = 'none';
     });
 
-    document.getElementById('zv-seller').style.display = 'none';
-    document.getElementById('zv-admin').style.display = 'none';
-    document.getElementById('zv-seller-dashboard').style.display = 'none';
+    if (sellerSection) sellerSection.style.display = 'none';
+    if (footer) footer.style.display = 'none';
+
+    customerDashboard.style.display = 'none';
+    sellerDashboard.style.display = 'none';
+    adminDashboard.style.display = 'none';
+    adminProperties.style.display = 'none';
 
     if (profile.role === 'customer') {
-      document.getElementById('zv-customer-dashboard').style.display = 'block';
+      main.style.display = '';
+      customerDashboard.style.display = 'block';
       loadApprovedProperties();
+
     } else if (profile.role === 'seller') {
-      document.getElementById('zv-seller-dashboard').style.display = 'block';
+      main.style.display = 'none';
+      sellerDashboard.style.display = 'block';
+
     } else if (profile.role === 'admin') {
-      document.getElementById('zv-admin').style.display = 'none';
+      main.style.display = 'none';
+      adminDashboard.style.display = 'block';
+      adminProperties.style.display = 'block';
     }
 
     dashboardBtn.textContent = 'Home';
-  }
-    else {
+
+  } else {
+
     dashboardBtn.textContent = 'Dashboard';
 
-    document.getElementById('zv-customer-dashboard').style.display = 'none';
-    document.getElementById('zv-seller-dashboard').style.display = 'none';
-    document.getElementById('zv-admin').style.display = 'none';
+    customerDashboard.style.display = 'none';
+    sellerDashboard.style.display = 'none';
+    adminDashboard.style.display = 'none';
+    adminProperties.style.display = 'none';
+
+    main.style.display = '';
 
     Array.from(main.children).forEach(el => {
       el.style.display = '';
     });
 
+    customerDashboard.style.display = 'none';
+
+    if (sellerSection) {
+      sellerSection.style.display = originalSellerDisplay;
+    }
+
+    if (footer) {
+      footer.style.display = originalFooterDisplay;
+    }
+
     if (profile.role === 'customer') {
       document.getElementById('zv-become-seller').style.display = 'inline-block';
     }
-  }    
+  }
 };
-
     becomeSellerBtn.style.display =
       profile.role === 'customer' ? 'inline-block' : 'none';
   });

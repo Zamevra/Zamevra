@@ -529,9 +529,12 @@ async function showUser() {
   .eq('id', user.id)
   .single();
 
-if (profile && !profileError) {
+if (profileError) {
   document.getElementById('zv-user-id').textContent =
-    'Customer ID: ' + profile.public_id;
+    'ID Error: ' + profileError.message;
+} else {
+  document.getElementById('zv-user-id').textContent =
+    'Customer ID: ' + (profile.public_id || 'Not assigned');
 }
     navButton.textContent = 'Sign Out';
     navButton.onclick = async () => {

@@ -1135,6 +1135,10 @@ editBtn.onclick = async function() {
     'Editing Property: ' + selectedProperty.public_id;
 
   document.getElementById('zv-p-submit').textContent = 'Update Property';
+  document.getElementById('zv-p-title').scrollIntoView({
+  behavior: 'smooth',
+  block: 'center'
+});
 
 };
 

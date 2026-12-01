@@ -798,8 +798,32 @@ document.getElementById('zv-apply').onclick = async function() {
 
   <input id="zv-p-seller-name" placeholder="Seller Name" style="width:95%;padding:11px;margin:6px 0">
   <input id="zv-p-seller-phone" type="tel" placeholder="Contact Mobile Number (not OTP verified)" style="width:95%;padding:11px;margin:6px 0">
+  <label style="display:block;margin-top:12px;padding:10px;background:#f5f5f5;border-radius:6px">
+ <div style="background:#f7f8fa;border:1px solid #d9b45b;padding:14px;margin-top:14px;border-radius:8px">
 
-  <button id="zv-p-submit" style="padding:12px 20px;margin-top:12px;background:#102b50;color:#d9b45b;border:0;border-radius:8px">
+  <h3 style="color:#102b50;margin-top:0">
+    ZAMEVRA – Property Ownership Declaration
+  </h3>
+
+  <p><strong>Property ID:</strong>
+    <span id="zv-p-declaration-id">Generating Property ID...</span>
+  </p>
+
+  <p>
+    I declare that I am the owner of this property or legally authorized
+    to list this property on ZAMEVRA under the above Property ID.
+    I confirm that the information provided is accurate to the best
+    of my knowledge, and I understand that I am responsible for the
+    authenticity of this listing.
+  </p>
+
+  <label>
+    <input type="checkbox" id="zv-p-declaration">
+    I have read and accept the above declaration.
+  </label>
+
+</div>
+    <button id="zv-p-submit" style="padding:12px 20px;margin-top:12px;background:#102b50;color:#d9b45b;border:0;border-radius:8px">
     Submit Property
   </button>
 
@@ -847,33 +871,87 @@ document.getElementById('zv-apply').onclick = async function() {
       msg.textContent = 'Price and area must be greater than zero.';
       return;
     }
+    const idElement = document.getElementById('zv-p-declaration-id');
+const declarationCheckbox = document.getElementById('zv-p-declaration');
 
+if (!idElement.dataset.propertyId) {
+  msg.textContent = 'Generating Property ID...';
+
+  const { data, error } = await sb.rpc('get_next_zv_property_id');
+
+  if (error) {
+    msg.textContent = 'Property ID Error: ' + error.message;
+    return;
+  }
+
+  idElement.textContent = data;
+  idElement.dataset.propertyId = data;
+
+  msg.textContent = 'Property ID generated. Please review and accept the declaration, then click Submit Property again.';
+  return;
+}
+
+const propertyPublicId = idElement.dataset.propertyId;
+
+if (!declarationCheckbox.checked) {
+  msg.textContent = 'Please accept the Property Ownership Declaration.';
+  return;
+}
     const btn = this;
     btn.disabled = true;
     msg.textContent = 'Submitting property...';
 
-    const { error } = await sb.from('properties').insert({
-      owner_id: user.id,
-      title: title,
-      category: category,
-      description: document.getElementById('zv-p-description').value.trim(),
-      city: city,
-      state: state,
-      price: Number(price),
-      price_unit: document.getElementById('zv-p-price-unit').value.trim() || 'INR',
-      area: Number(area),
-      area_unit: document.getElementById('zv-p-area-unit').value.trim(),
-      seller_name: document.getElementById('zv-p-seller-name').value.trim(),
-      seller_phone: document.getElementById('zv-p-seller-phone').value.trim(),
-      status: 'pending'
-    });
+   const { data: property, error } = await sb
+  .from('properties')
+  .insert({
+    owner_id: user.id,
+    public_id: propertyPublicId,
+    title: title,
+    category: category,
+    description: document.getElementById('zv-p-description').value.trim(),
+    city: city,
+    state: state,
+    price: Number(price),
+    price_unit: document.getElementById('zv-p-price-unit').value.trim() || 'INR',
+    area: Number(area),
+    area_unit: document.getElementById('zv-p-area-unit').value.trim(),
+    seller_name: document.getElementById('zv-p-seller-name').value.trim(),
+    seller_phone: document.getElementById('zv-p-seller-phone').value.trim(),
+    status: 'pending'
+  })
+  .select('id, public_id')
+  .single();
 
+if (error) {
+  btn.disabled = false;
+  msg.textContent = 'Property Error: ' + error.message;
+  return;
+}
+
+const { error: declarationError } = await sb
+  .from('property_declarations')
+  .insert({
+    property_id: property.id,
+    property_public_id: property.public_id,
+    seller_id: user.id,
+    declaration_text: 'I declare that I am the owner of this property or legally authorized to list this property on ZAMEVRA under the above Property ID. I confirm that the information provided is accurate to the best of my knowledge, and I understand that I am responsible for the authenticity of this listing.'
+  });
+
+if (declarationError) {
+  btn.disabled = false;
+  msg.textContent = 'Declaration Error: ' + declarationError.message;
+  return;
+}
     btn.disabled = false;
 
     if (error) {
       msg.textContent = 'Error: ' + error.message;
     } else {
       msg.textContent = 'Property submitted! Await admin approval.';
+      document.getElementById('zv-p-declaration').checked = false;
+      const idElement = document.getElementById('zv-p-declaration-id');
+      idElement.textContent = 'Generating Property ID...';
+      delete idElement.dataset.propertyId;
       document.getElementById('zv-p-title').value = '';
       document.getElementById('zv-p-description').value = '';
       document.getElementById('zv-p-price').value = '';

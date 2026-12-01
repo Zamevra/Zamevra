@@ -506,15 +506,19 @@ const sb = window.supabase.createClient(
 
  
 async function showUser() {
-  document.getElementById('zv-logout').onclick = async () => {
-  const { error } = await sb.auth.signOut();
+const logoutButton = document.getElementById('zv-logout');
 
-  if (error) {
-    message.textContent = error.message;
-  } else {
-    window.location.reload();
-  }
-};
+if (logoutButton) {
+  logoutButton.onclick = async () => {
+    const { error } = await sb.auth.signOut();
+
+    if (error) {
+      message.textContent = error.message;
+    } else {
+      window.location.reload();
+    }
+  };
+}
   const { data } = await sb.auth.getSession();
   const user = data.session?.user;
   const navButton = document.getElementById('zv-open');
@@ -523,6 +527,7 @@ async function showUser() {
     form.style.display = 'none';
     userBox.style.display = 'block';
     document.getElementById('zv-user-email').textContent = user.email;
+    document.getElementById('zv-user-id').textContent = 'Loading Customer ID...';
     const { data: profile, error: profileError } = await sb
   .from('profiles')
   .select('public_id')

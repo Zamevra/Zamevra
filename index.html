@@ -963,7 +963,6 @@ info.textContent =
   <input id="zv-p-area" type="number" placeholder="Area" style="width:95%;padding:11px;margin:6px 0">
   <input id="zv-p-area-unit" placeholder="Area Unit (e.g. sq ft, bigha)" style="width:95%;padding:11px;margin:6px 0">
   
-  <label style="display:block;margin-top:12px;padding:10px;background:#f5f5f5;border-radius:6px">
  <div style="background:#f7f8fa;border:1px solid #d9b45b;padding:14px;margin-top:14px;border-radius:8px">
 
   <h3 style="color:#102b50;margin-top:0">
@@ -993,6 +992,29 @@ info.textContent =
   </button>
 
   <p id="zv-p-message"></p>
+
+<div id="zv-subscription-section" style="background:#f4f6fa;padding:18px;margin:15px 0;border-radius:10px;">
+  <h3 style="color:#102b50;">Seller Subscription Plans</h3>
+  <p>Choose a plan to list and manage your properties on ZAMEVRA.</p>
+
+  <div style="background:white;padding:14px;margin:10px 0;border-radius:8px;">
+    <h4>Monthly Plan</h4>
+    <p style="font-size:22px;font-weight:bold;">₹499 / 30 Days</p>
+    <button id="zv-plan-monthly" type="button" style="background:#102b50;color:white;padding:10px 16px;border:0;border-radius:6px;">
+      Choose Monthly Plan
+    </button>
+  </div>
+
+  <div style="background:white;padding:14px;margin:10px 0;border-radius:8px;">
+    <h4>Half-Yearly Plan</h4>
+    <p style="font-size:22px;font-weight:bold;">₹1,499 / 180 Days</p>
+    <button id="zv-plan-halfyearly" type="button" style="background:#102b50;color:white;padding:10px 16px;border:0;border-radius:6px;">
+      Choose Half-Yearly Plan
+    </button>
+  </div>
+
+  <p id="zv-subscription-message"></p>
+</div>
 
   <h3>My Property Listings</h3>
   <button id="zv-p-load" style="padding:10px 16px;background:#102b50;color:white;border:0;border-radius:6px">
@@ -1344,6 +1366,109 @@ card.appendChild(editBtn);
       list.appendChild(card);
     });
   };
+  
+async function loadRazorpayScript() {
+  if (window.Razorpay) return true;
+
+  return new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.head.appendChild(script);
+  });
+}
+
+async function startZamevraSubscription(plan) {
+  const msg = document.getElementById('zv-subscription-message');
+  const monthlyBtn = document.getElementById('zv-plan-monthly');
+  const halfYearlyBtn = document.getElementById('zv-plan-halfyearly');
+
+  monthlyBtn.disabled = true;
+  halfYearlyBtn.disabled = true;
+  msg.textContent = 'Creating secure payment order...';
+
+  try {
+    const loaded = await loadRazorpayScript();
+
+    if (!loaded) {
+      throw new Error('Payment system could not load. Please try again.');
+    }
+
+    const { data: order, error: orderError } =
+      await sb.functions.invoke('create-razorpay-order', {
+        body: { plan: plan }
+      });
+
+    if (orderError || !order || !order.order_id) {
+      throw new Error(orderError?.message || order?.error || 'Order creation failed.');
+    }
+
+    const options = {
+      key: order.key_id,
+      amount: order.amount,
+      currency: order.currency,
+      name: 'ZAMEVRA',
+      description: plan === 'monthly'
+        ? 'Monthly Seller Subscription - 30 Days'
+        : 'Half-Yearly Seller Subscription - 180 Days',
+      order_id: order.order_id,
+
+      handler: async function(response) {
+        msg.textContent = 'Verifying payment securely...';
+
+        const { data: result, error: verifyError } =
+          await sb.functions.invoke('verify-razorpay-payment', {
+            body: response
+          });
+
+        if (verifyError || !result?.success) {
+          msg.textContent =
+            result?.error || verifyError?.message ||
+            'Payment verification failed. Please contact support.';
+          return;
+        }
+
+        msg.textContent =
+          'Payment successful! Your subscription is active.';
+
+      },
+
+      modal: {
+        ondismiss: function() {
+          msg.textContent = 'Payment window closed.';
+        }
+      },
+
+      theme: {
+        color: '#102b50'
+      }
+    };
+
+   const paymentWindow = new Razorpay(options);
+
+paymentWindow.on('payment.failed', function() {
+  msg.textContent = 'Payment failed. Please try again.';
+});
+
+paymentWindow.open();
+
+  } catch (error) {
+    msg.textContent = error.message || 'Something went wrong.';
+  } finally {
+    monthlyBtn.disabled = false;
+    halfYearlyBtn.disabled = false;
+  }
+}
+
+document.getElementById('zv-plan-monthly').onclick = function() {
+  startZamevraSubscription('monthly');
+};
+
+document.getElementById('zv-plan-halfyearly').onclick = function() {
+  startZamevraSubscription('half_yearly');
+};
+
 })();
 </script>
 

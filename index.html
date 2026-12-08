@@ -1494,9 +1494,10 @@ async function startZamevraSubscription(plan) {
           return;
         }
 
-        msg.textContent =
-          'Payment successful! Your subscription is active.';
+       msg.textContent =
+  'Payment successful! Your subscription is active.';
 
+await loadZamevraSubscription();
       },
 
       modal: {

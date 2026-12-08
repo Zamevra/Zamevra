@@ -1376,6 +1376,62 @@ card.appendChild(editBtn);
     });
   };
   
+async function loadZamevraSubscription() {
+  const statusEl = document.getElementById('zv-sub-status');
+  const planEl = document.getElementById('zv-sub-plan');
+  const startEl = document.getElementById('zv-sub-start');
+  const expiryEl = document.getElementById('zv-sub-expiry');
+
+  statusEl.textContent = 'Loading subscription...';
+
+  const { data: subscription, error } = await sb
+    .from('seller_subscriptions')
+    .select('plan_name,status,started_at,expires_at')
+    .eq('seller_id', user.id)
+    .eq('status', 'active')
+    .gt('expires_at', new Date().toISOString())
+    .order('started_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    statusEl.textContent = 'Subscription Error: ' + error.message;
+    return;
+  }
+
+  if (!subscription) {
+    statusEl.textContent = 'No active subscription.';
+    planEl.textContent = '';
+    startEl.textContent = '';
+    expiryEl.textContent = '';
+    return;
+  }
+
+  const formatDate = (date) =>
+    new Date(date).toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+
+  statusEl.textContent = 'Subscription Status: Active';
+  statusEl.style.color = '#16803c';
+
+  planEl.textContent =
+    'Current Plan: ' +
+    (subscription.plan_name === 'monthly'
+      ? 'Monthly'
+      : 'Half-Yearly');
+
+  startEl.textContent =
+    'Start Date: ' + formatDate(subscription.started_at);
+
+  expiryEl.textContent =
+    'Expiry Date: ' + formatDate(subscription.expires_at);
+}
+
+loadZamevraSubscription();
+
 async function loadRazorpayScript() {
   if (window.Razorpay) return true;
 
